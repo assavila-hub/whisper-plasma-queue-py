@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Whisper AI - PI (Web UI)</title>
+  <style>
+    :root {
+      --bg: #1e1e2e; --mantle: #181825; --crust: #11111b;
+      --surface0: #313244; --surface1: #45475a; --text: #cdd6f4;
+      --subtext: #a6adc8; --blue: #89b4fa; --green: #a6e3a1;
+      --red: #f38ba8; --peach: #fab387;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Ubuntu, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; font-size: 13px; }
+    .container { max-width: 1280px; margin: 0 auto; display: grid; gap: 10px; }
+    .card { background: var(--mantle); border: 1px solid var(--surface0); border-radius: 8px; padding: 10px 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button, textarea {
+      background: var(--crust); color: var(--text); border: 1px solid var(--surface1);
+      border-radius: 6px; padding: 6px 10px; font-size: 13px;
+    }
+    button { background: var(--surface0); cursor: pointer; font-weight: 500; }
+    button:hover { border-color: var(--blue); }
+    button.primary { background: var(--blue); color: var(--crust); border: none; font-weight: 700; }
+    button.warn { background: var(--peach); color: var(--crust); border: none; font-weight: 700; }
+    button.danger { background: var(--red); color: var(--crust); border: none; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--surface0); text-align: left; }
+    th { color: var(--subtext); font-size: 12px; }
+    .bar { width: 100px; height: 14px; background: var(--crust); border-radius: 6px; overflow: hidden; border: 1px solid var(--surface0); }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); transition: width .2s; }
+    pre { margin: 0; background: var(--crust); padding: 10px; border-radius: 6px; max-height: 110px; overflow-y: auto; }
+    dialog { background: var(--bg); color: var(--text); border: 1px solid var(--surface1); border-radius: 10px; width: 780px; max-width: 95vw; }
+    dialog::backdrop { background: rgba(0,0,0,0.65); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card row" style="justify-content: space-between;">
+      <div class="row">
+        <strong style="color:var(--blue); font-size:15px;">🎙️ Whisper AI - PI (Web UI)</strong>
+        <button id="btnPause" class="warn" onclick="togglePause()">⏸ Pause</button>
+        <button onclick="clearDone()">🧹 Clear Completed</button>
+        <button onclick="openHistory()">📜 History</button>
+      </div>
+      <div class="row">
+        <input id="txtFilter" placeholder="🔍 Filter queue..." oninput="refresh()" style="width:170px;" />
+        <button onclick="document.getElementById('optsCard').hidden = !document.getElementById('optsCard').hidden">⚙️ Options &amp; AI</button>
+      </div>
+    </div>
+
+    <div class="card row" style="justify-content: space-between;">
+      <span id="lblBatch" style="color:var(--blue); font-weight:700;">📊 Queue: 0 items</span>
+      <span id="lblTime" style="color:var(--subtext);">⏱️ Total Duration: --:--</span>
+    </div>
+
+    <div id="optsCard" class="card" style="display:grid; gap:8px;">
+      <div class="row">
+        <label>Model: <select id="selModel" onchange="saveSettings()">
+          <option>large-v3-turbo</option><option>large-v3</option><option>medium</option><option>small</option><option>base</option><option>tiny</option>
+        </select></label>
+        <label>Precision: <select id="selPrecision" onchange="saveSettings()">
+          <option value="fast">⚡ Fast (Beam 1)</option><option value="accurate">🎯 High Precision (Beam 5)</option>
+        </select></label>
+        <label>Device: <select id="selDevice" onchange="saveSettings()">
+          <option value="auto">🤖 Automatic</option><option value="cuda">🚀 GPU (CUDA)</option><option value="cpu">⚙️ CPU</option>
+        </select></label>
+        <label>Language: <select id="selLang" onchange="saveSettings()">
+          <option value="auto">Auto Detect</option><option value="en">English (en)</option><option value="pt">Portuguese (pt)</option><option value="es">Spanish (es)</option>
+        </select></label>
+        <label>Mode: <select id="selTask" onchange="saveSettings()">
+          <option value="transcribe">Transcribe Audio</option><option value="translate">Translate to English</option>
+        </select></label>
+      </div>
+      <div class="row">
+        <span>Formats:</span>
+        <label><input type="checkbox" id="chkSrt" onchange="saveSettings()" /> .srt</label>
+        <label><input type="checkbox" id="chkTxt" onchange="saveSettings()" /> .txt</label>
+        <label><input type="checkbox" id="chkMd" onchange="saveSettings()" /> .md</label>
+        <label><input type="checkbox" id="chkVtt" onchange="saveSettings()" /> .vtt</label>
+        <label><input type="checkbox" id="chkCsv" onchange="saveSettings()" /> .csv</label>
+        <label><input type="checkbox" id="chkJson" onchange="saveSettings()" /> .json</label>
+        <label><input type="checkbox" id="chkWrap" onchange="saveSettings()" /> Smart Wrap (42 chars)</label>
+        <label><input type="checkbox" id="chkDiarize" onchange="saveSettings()" /> 🗣️ Speaker Diarization</label>
+      </div>
+      <div class="row">
+        <label>Preset: <select id="selPreset" onchange="applyPreset()"><option value="">-- Select Preset --</option></select></label>
+        <input id="txtPrompt" style="flex:1; min-width:180px;" placeholder="Initial prompt (names, acronyms, technical terms)..." onchange="saveSettings()" />
+        <input id="txtOllamaUrl" style="width:175px;" placeholder="http://127.0.0.1:11434" onchange="saveSettings()" />
+        <select id="selOllamaModel" style="width:150px;" onchange="saveSettings()"></select>
+        <button onclick="loadOllamaModels()">🔄</button>
+      </div>
+    </div>
+
+    <div class="card row">
+      <input id="txtPaths" style="flex:1;" placeholder="Enter media file or folder path..." />
+      <button class="primary" onclick="addPath()">➕ Add Files / Folder</button>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>File</th><th>Size</th><th>Duration</th><th>Progress</th><th>Elapsed</th><th>Speed</th><th>Status</th><th>Quick Actions</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <strong style="color:var(--blue);">👁️ Real-Time Transcription (Live Stream)</strong>
+        <button onclick="document.getElementById('liveBox').textContent=''">Clear Preview</button>
+      </div>
+      <pre id="liveBox">Recognized text will appear here in real time...</pre>
+    </div>
+  </div>
+
+  <dialog id="dlgViewer">
+    <h3 id="dlgTitle" style="margin-top:0; color:var(--blue);">Viewer &amp; AI Summary</h3>
+    <textarea id="dlgText" rows="12" style="width:100%;"></textarea>
+    <div class="row" style="margin-top:10px; justify-content:space-between;">
+      <button class="warn" onclick="runSummary()">🤖 Generate AI Summary</button>
+      <button onclick="document.getElementById('dlgViewer').close()">Close</button>
+    </div>
+    <pre id="dlgSummary" style="margin-top:10px; max-height:180px;"></pre>
+  </dialog>
+
+  <script>
+    let initialized = false;
+    async function api(path, body) {
+      const res = await fetch(path, body !== undefined ? {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+      } : {});
+      return res.json();
+    }
+    async function addPath() {
+      const el = document.getElementById('txtPaths');
+      if (!el.value.trim()) return;
+      await api('/api/add', { paths: [el.value.trim()] });
+      el.value = '';
+      refresh();
+    }
+    async function togglePause() { await api('/api/pause', {}); refresh(); }
+    async function clearDone() { await api('/api/clear', {}); refresh(); }
+    async function taskAct(id, action) { await api('/api/task/action', { id, action }); refresh(); }
+    async function applyPreset() {
+      const name = document.getElementById('selPreset').value;
+      if (!name) return;
+      await api('/api/presets/apply', { name });
+      initialized = false;
+      refresh();
+    }
+    async function loadOllamaModels() {
+      const d = await api('/api/ollama/models');
+      const sel = document.getElementById('selOllamaModel');
+      const cur = sel.value;
+      sel.innerHTML = (d.models || []).map(m => `<option>${m}</option>`).join('') || `<option>${cur || 'llama3.2:latest'}</option>`;
+      if (cur) sel.value = cur;
+    }
+    async function saveSettings() {
+      await api('/api/settings', {
+        model: document.getElementById('selModel').value,
+        precision_mode: document.getElementById('selPrecision').value,
+        device_mode: document.getElementById('selDevice').value,
+        language: document.getElementById('selLang').value,
+        task: document.getElementById('selTask').value,
+        export_srt: document.getElementById('chkSrt').checked,
+        export_txt: document.getElementById('chkTxt').checked,
+        export_md: document.getElementById('chkMd').checked,
+        export_vtt: document.getElementById('chkVtt').checked,
+        export_csv: document.getElementById('chkCsv').checked,
+        export_json: document.getElementById('chkJson').checked,
+        wrap_subtitles: document.getElementById('chkWrap').checked,
+        diarize: document.getElementById('chkDiarize').checked,
+        initial_prompt: document.getElementById('txtPrompt').value,
+        ollama_url: document.getElementById('txtOllamaUrl').value,
+        ollama_model: document.getElementById('selOllamaModel').value,
+      });
+    }
+    async function openViewer(id, name) {
+      const d = await api('/api/task/view', { id });
+      document.getElementById('dlgTitle').textContent = `Viewer & AI Summary - ${name}`;
+      document.getElementById('dlgText').value = d.content || '';
+      document.getElementById('dlgSummary').textContent = '';
+      document.getElementById('dlgViewer').showModal();
+    }
+    async function runSummary() {
+      const box = document.getElementById('dlgSummary');
+      box.textContent = '🤖 Connecting to Ollama...';
+      const d = await api('/api/ollama/summarize', { text: document.getElementById('dlgText').value });
+      box.textContent = d.ok ? d.summary : ('Error: ' + d.error);
+    }
+    async function openHistory() {
+      const d = await api('/api/history');
+      alert(`Saved history items: ${d.history.length}\nLatest: ${d.history[0]?.filename || 'None'}`);
+    }
+    async function refresh() {
+      const s = await api('/api/state');
+      if (!initialized) {
+        const c = s.config;
+        document.getElementById('selModel').value = c.model || 'large-v3-turbo';
+        document.getElementById('selPrecision').value = c.precision_mode || 'fast';
+        document.getElementById('selDevice').value = c.device_mode || 'auto';
+        document.getElementById('selLang').value = c.language || 'auto';
+        document.getElementById('selTask').value = c.task || 'transcribe';
+        document.getElementById('chkSrt').checked = !!c.export_srt;
+        document.getElementById('chkTxt').checked = !!c.export_txt;
+        document.getElementById('chkMd').checked = !!c.export_md;
+        document.getElementById('chkVtt').checked = !!c.export_vtt;
+        document.getElementById('chkCsv').checked = !!c.export_csv;
+        document.getElementById('chkJson').checked = !!c.export_json;
+        document.getElementById('chkWrap').checked = c.wrap_subtitles !== false;
+        document.getElementById('chkDiarize').checked = !!c.diarize;
+        document.getElementById('txtPrompt').value = c.initial_prompt || '';
+        document.getElementById('txtOllamaUrl').value = c.ollama_url || 'http://127.0.0.1:11434';
+        const om = document.getElementById('selOllamaModel');
+        om.innerHTML = `<option>${c.ollama_model || 'llama3.2:latest'}</option>`;
+        om.value = c.ollama_model || 'llama3.2:latest';
+        const sp = document.getElementById('selPreset');
+        sp.innerHTML = '<option value="">-- Select Preset --</option>' + Object.keys(s.presets || {}).map(k => `<option>${k}</option>`).join('');
+        initialized = true;
+      }
+      document.getElementById('btnPause').textContent = s.is_paused ? '▶ Resume' : '⏸ Pause';
+      const q = document.getElementById('txtFilter').value.toLowerCase();
+      const tasks = s.tasks.filter(t => !q || t.filename.toLowerCase().includes(q) || t.status.toLowerCase().includes(q));
+      const pending = s.tasks.filter(t => t.status === 'Pending').length;
+      const proc = s.tasks.filter(t => t.status === 'Processing').length;
+      const done = s.tasks.filter(t => t.status === 'Completed').length;
+      document.getElementById('lblBatch').textContent = `📊 Queue: ${s.tasks.length} items (${pending} pending • ${proc} processing • ${done} completed)`;
+      document.getElementById('tbody').innerHTML = tasks.map(t => `
+        <tr>
+          <td title="${t.path}">${t.filename}</td>
+          <td>${t.size_str}</td>
+          <td>${t.duration_str}</td>
+          <td><div class="bar"><div style="width:${t.pct}%"></div></div></td>
+          <td>${t.elapsed}</td>
+          <td>${t.speed}</td>
+          <td>${t.status} (${t.pct}%)</td>
+          <td class="row">
+            <button onclick="taskAct('${t.id}','up')">▲</button>
+            <button onclick="taskAct('${t.id}','down')">▼</button>
+            <button onclick="openViewer('${t.id}','${t.filename.replace(/'/g, '')}')">👁️</button>
+            <button onclick="taskAct('${t.id}','retry')">🔄</button>
+            <button class="danger" onclick="taskAct('${t.id}','cancel')">✕</button>
+          </td>
+        </tr>
+      `).join('');
+      if (s.live_lines.length) document.getElementById('liveBox').textContent = s.live_lines.join('\n');
+    }
+    refresh();
+    loadOllamaModels();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>

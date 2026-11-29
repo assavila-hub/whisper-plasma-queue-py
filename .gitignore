@@ -1,0 +1,49 @@
+# Ambientes Virtuais Python
+venv/
+.venv/
+env/
+whisper-env/
+ENV/
+
+# Bytecode e Caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Configurações locais e históricos de transcrição do usuário
+.config/
+history.json
+config.json
+
+# Arquivos de mídia temporários gerados em testes
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.opus
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.srt
+*.vtt
+!README.md
+!USER_GUIDE*.md
+!requirements.txt
+!whisper_transcribe.desktop
+!whisper-ai.desktop
+
+# IDEs e Editores
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Go build outputs
+go/bin/
+go/cmd/whisper-wails/build/
