@@ -1,10 +1,10 @@
 # 🎙️ Whisper AI - PI
 
-**Whisper AI - PI** is a modern, fast, and feature-rich desktop, web, and terminal application for batch audio and video transcription on **Linux**, powered by **Python**, **Faster-Whisper (CTranslate2)**, and **PyQt6**, featuring GPU (CUDA) / CPU acceleration, native **KDE Plasma (Dolphin)** integration, offline speaker diarization, local AI summarization via **Ollama**, and professional subtitle formatting.
+**Whisper AI - PI** is a modern, fast, and feature-rich desktop, web, and terminal application for batch audio and video transcription on **Linux**, powered by **Python**, **Faster-Whisper (CTranslate2)**, and the shared **Fyne** desktop frontend, featuring GPU (CUDA) / CPU acceleration, native **KDE Plasma (Dolphin)** integration, offline speaker diarization, local AI summarization via **Ollama**, and professional subtitle formatting.
 
 [![Linux](https://img.shields.io/badge/Platform-Linux-orange.svg)](https://kernel.org)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
-[![PyQt6](https://img.shields.io/badge/GUI-PyQt6-green.svg)](https://riverbankcomputing.com/software/pyqt/)
+[![Fyne](https://img.shields.io/badge/GUI-Fyne-blueviolet.svg)](https://fyne.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > **Twin Versions Available:**
@@ -16,7 +16,7 @@
 ## 🌟 Key Features (100% Parity with Whisper AI - GO)
 
 - 🖥️ **3 Interfaces Sharing One Core:**
-  - **PyQt6 Desktop (`queue_whisper.py`):** Native KDE/Qt6 desktop GUI *(twin of Fyne Desktop)*.
+  - **Fyne Desktop (`queue_whisper.py`):** Shared Catppuccin Mocha desktop GUI (`whisper-fyne`) backed by Python `QueueEngine` *(100% identical to Whisper AI - GO)*.
   - **Web UI (`queue_whisper_web.py`):** Modern Catppuccin Mocha HTML/CSS/JS local web app *(twin of Wails Desktop)*.
   - **Terminal TUI (`queue_whisper_tui.py`):** Ultra-lightweight `curses` terminal UI *(twin of Bubble Tea TUI)*.
 - ⚡ **Extreme Performance:** Direct in-memory FFmpeg stream decoding (no loading massive 4K video containers into RAM).
@@ -48,7 +48,7 @@ chmod +x setup.sh
 
 Once installed, launch any of the **3 Python interfaces**:
 ```bash
-# 1. PyQt6 Desktop (Default)
+# 1. Fyne Desktop (Default, backed by Python Faster-Whisper)
 ./run.sh
 
 # 2. Local Web UI (http://127.0.0.1:8765)
@@ -82,7 +82,7 @@ For a complete walkthrough of all features, workflows, and configuration options
 
 ```text
 whisper-plasma-queue-py/
-├── queue_whisper.py              # PyQt6 Desktop entrypoint (IPC)
+├── queue_whisper.py              # Fyne Desktop launcher (QueueEngine HTTP backend)
 ├── queue_whisper_web.py          # Local Web UI entrypoint
 ├── queue_whisper_tui.py          # curses TUI entrypoint
 ├── setup.sh / run.sh             # Automated installer & launcher
